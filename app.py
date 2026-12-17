@@ -1,10 +1,20 @@
 """ShopAssist - simple Streamlit UI.   Run:  streamlit run app.py
 Enter a ticket ID (e.g. T00042) to resolve it, or just chat. Type 0 to start over."""
+import os
 import re
 import streamlit as st
 import agent
 import tools
 from db import query_one
+
+if not (os.getenv("GROQ_API_KEY") or os.getenv("groq_api_key")):
+    try:
+        for secret_name in ("GROQ_API_KEY", "groq_api_key"):
+            if secret_name in st.secrets:
+                os.environ["GROQ_API_KEY"] = st.secrets[secret_name]
+                break
+    except Exception:
+        pass
 
 
 @st.cache_resource
