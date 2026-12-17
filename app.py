@@ -1,17 +1,26 @@
 """ShopAssist - simple Streamlit UI.   Run:  streamlit run app.py
 Enter a ticket ID (e.g. T00042) to resolve it, or just chat. Type 0 to start over."""
 import re
-
 import streamlit as st
-
 import agent
 import tools
 from db import query_one
 
+
+@st.cache_resource
+def ensure_db():
+    """Initialize and seed the database if tables are missing (e.g., on fresh deploy)."""
+    if query_one("SELECT name FROM sqlite_master WHERE type='table' AND name='tickets'") is None:
+        import generate_data
+        generate_data.main()
+    return True
+
+
+ensure_db()
+
 st.title("ShopAssist")
 st.caption("Enter a ticket ID like T00042 to resolve it, or just chat. "
            "Every chat is logged as a ticket. Type 0 to start over.")
-
 st.session_state.setdefault("shown", [])                    # messages displayed on screen
 st.session_state.setdefault("session", agent.ChatSession())  # chat conversation + its ticket
 
@@ -44,7 +53,7 @@ def handle_ticket(ticket_id):
 for m in st.session_state.shown:
     with st.chat_message(m["role"]):
         st.markdown(m["content"].replace("$", "\\$"))
-#tihs jsut displays the content on frontend chat screen
+#this just displays the content on frontend chat screen
 if text := st.chat_input("Ticket ID or message"):
     text = text.strip()
     if text == "0":
